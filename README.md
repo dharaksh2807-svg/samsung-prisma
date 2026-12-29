@@ -1,41 +1,23 @@
-# RegulaStream: Streaming Live RAG (Failed Project)
-**Theme 4 Hackathon Submission (Samsung PRISM)**
+# RegulaStream · Streaming RAG prototype
 
-## 1. Executive Summary
-RegulaStream abandons the traditional static, batch-oriented Retrieval-Augmented Generation (RAG) turn cycle. It is built for real-time support, processing incoming transcript streams incrementally. It successfully achieves sub-millisecond retrieval triggers, multi-intent query decomposition, and stateful session refinement without hallucinating citations.
+RegulaStream explores whether a support assistant can start retrieving relevant passages while a transcript is still arriving. This repository preserves the Samsung PRISM Theme 4 hackathon prototype.
 
-## 2. Technical Evaluation Gates (G1–G6)
-Our implementation has been rigorously benched against all six hard evaluation gates.
+The FastAPI backend receives incremental text through WebSockets, starts retrieval on eligible chunks, and updates session evidence as later context arrives. The React frontend displays the evolving answer and pipeline events. Retrieval uses the bundled sample corpus, with BM25 and an optional dense provider.
 
-*   ✅ **G1: Reproducibility:** Containerized environment. Launch the full stack (Frontend + Backend) with a single command: `docker compose up --build`.
-*   ✅ **G2: Early Retrieval:** WebSocket streaming evaluates chunks in real-time, commencing retrieval speculatively before the user finishes typing/speaking.
-*   ✅ **G3: Multi-Intent Identification:** Compound queries are caught by our `MultiIntentDecomposer` and parallelized (e.g., "What is KYC and how does it affect NRIs?").
-*   ✅ **G4: Factual Grounding:** Zero fabricated Document IDs. The `CitationValidator` uses deterministic regex to strip any LLM hallucinations not present in the indexed corpus.
-*   ✅ **G5: Session Refinement:** Late-arriving constraints trigger Delta-Queries via the `SessionManager`, applying updates in-place without clearing history or re-executing full-corpus searches.
-*   ✅ **G6: Telemetry & Observability:** The pipeline emits structured trace coverage across all micro-stages. (See the Live Pipeline Tracker in the UI).
+## Run locally
 
-## 3. Hard Engineering Rules Adherence
-*   **Corpus Isolation:** All evidence is strictly derived from the provided local `data/regulations` corpus.
-*   **Dense/Sparse Hybrid Scoring:** We eschewed naive semantic search in favor of a robust BM25 (Sparse) + Gemini (Dense) pipeline mapped via Reciprocal Rank Fusion.
-*   **Architectural Parsimony:** Built efficiently using asynchronous Python, avoiding heavy multi-agent orchestration frameworks to maximize speed-to-cost ratio.
-
-## 4. Deliverables Checklist
-This repository includes all required hackathon deliverables:
-*   [x] **Reproducible Repository:** (`docker-compose.yml`, `requirements.txt`, `package.json`).
-*   [x] **System Architecture Brief (≤ 6 pages):** Provided as `System_Architecture_Brief.md` in the repository root.
-*   [x] **Benchmarking & Evaluation Report:** Provided as `Benchmarking_Evaluation_Report.md` in the repository root.
-*   [x] **Telemetry & Observability Schema:** Formal JSON Schema provided in `telemetry_schema.json`, explicitly modeling latency, answer version lineage, and inference cost estimations.
-*   [x] **System Demonstration Video:** *(To be submitted by user).*
-
-## 5. Running the Pipeline Locally
-
-**Boot the System:**
-```bash
+```sh
 docker compose up --build
 ```
-*Frontend runs on `http://localhost:5173` | Backend runs on `http://localhost:8000`*
 
-**Run the Automated Benchmark Replay:**
-```bash
+The frontend is at [http://localhost:5173](http://localhost:5173) and the backend listens on port 8000. To run the repository's replay harness:
+
+```sh
 python3 benchmark/replay.py
 ```
+
+## Evidence and limits
+
+[Architecture brief](System_Architecture_Brief.md) · [Benchmark report](Benchmarking_Evaluation_Report.md) · [Telemetry schema](telemetry_schema.json) · [Replay harness](benchmark/replay.py)
+
+The archived report describes **20 simulated multi-turn sessions**. Its results are source-reported and scoped to that replay. A citation marker that resolves to the bundled corpus does not by itself establish that the cited passage supports every generated claim. The prototype's production latency, generalization to other corpora and external evaluation remain unverified.
